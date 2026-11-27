@@ -1,0 +1,176 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 32,
+  "margin-top": 6,
+  "margin-left": 10,
+  "margin-right": 10,
+  "spacing": 6,
+
+  "modules-left":   ["custom/arch", "hyprland/workspaces", "custom/minimized", "hyprland/window"],
+  "modules-center": ["mpris", "clock", "custom/wave"],
+  "modules-right":  ["custom/privacy", "custom/toggles", "custom/vpn", "network", "bluetooth", "cpu", "custom/gpu", "memory", "temperature", "pulseaudio", "backlight", "battery", "tray", "custom/notif", "custom/power"],
+
+  "custom/arch": {
+    "format": "󰣇",
+    "tooltip": false,
+    "on-click": "rofi -show drun"
+  },
+
+  "hyprland/workspaces": {
+    "format": "{icon}",
+    "format-icons": {
+      "1": "一", "2": "二", "3": "三", "4": "四", "5": "五",
+      "6": "六", "7": "七", "8": "八", "9": "九", "10": "十",
+      "special": "󰘔"
+    },
+    "persistent-workspaces": { "*": 5 },
+    "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
+    "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'"
+  },
+
+  "hyprland/window": {
+    "format": "» {}",
+    "max-length": 36,
+    "separate-outputs": true
+  },
+
+  "custom/minimized": {
+    "exec": "~/.config/waybar/scripts/minimized.sh",
+    "return-type": "json",
+    "interval": 10,
+    "signal": 10,
+    "on-click": "~/.config/hypr/scripts/minimize.sh restore",
+    "on-click-right": "~/.config/hypr/scripts/minimize.sh all"
+  },
+
+  "mpris": {
+    "format": "{status_icon} {dynamic}",
+    "format-paused": "{status_icon} <i>{dynamic}</i>",
+    "dynamic-order": ["title", "artist"],
+    "dynamic-len": 28,
+    "status-icons": { "playing": "󰐊", "paused": "󰏤", "stopped": "󰓛" },
+    "ignored-players": ["firefox"],
+    "tooltip-format": "{player}: {title} — {artist}\nclick: play/pause · right: next · scroll: seek players",
+    "on-click": "playerctl play-pause",
+    "on-click-right": "playerctl next"
+  },
+
+  "custom/toggles": {
+    "exec": "~/.config/hypr/scripts/toggles.sh waybar",
+    "return-type": "json",
+    "interval": 10,
+    "signal": 9,
+    "on-click": "~/.config/hypr/scripts/toggles.sh record stop"
+  },
+
+  "bluetooth": {
+    "format": "󰂯",
+    "format-disabled": "",
+    "format-off": "",
+    "format-connected": "󰂱 {device_alias}",
+    "format-connected-battery": "󰂱 {device_alias} {device_battery_percentage}%",
+    "tooltip-format": "{controller_alias}  ·  {num_connections} connected",
+    "tooltip-format-enumerate-connected": "{device_alias}",
+    "on-click": "blueman-manager"
+  },
+
+  "custom/gpu": {
+    "exec": "~/.config/waybar/scripts/gpu.sh",
+    "return-type": "json",
+    "interval": 5
+  },
+
+  "custom/notif": {
+    "exec": "qs ipc -c deck call deck status 2>/dev/null || echo '{\"text\":\"󰂚\",\"class\":\"offline\"}'",
+    "return-type": "json",
+    "interval": 10,
+    "signal": 8,
+    "on-click": "qs ipc -c deck call deck toggle",
+    "on-click-right": "qs ipc -c deck call deck dnd",
+    "on-click-middle": "qs ipc -c deck call deck clear"
+  },
+
+  "custom/privacy": {
+    "exec": "~/.config/waybar/scripts/privacy.py",
+    "return-type": "json",
+    "restart-interval": 5,
+    "on-click": "pkill -x pavucontrol || pavucontrol -t 4"
+  },
+
+  "custom/wave": {
+    "exec": "~/.config/waybar/scripts/wave.py 22",
+    "return-type": "json",
+    "escape": false,
+    "tooltip": false,
+    "restart-interval": 5,
+    "on-click": "playerctl play-pause"
+  },
+
+  "clock": {
+    "format": "󰥔 {:%H:%M:%S}",
+    "format-alt": "󰃭 {:%a %d.%m.%Y}",
+    "interval": 1,
+    "tooltip-format": "<tt><small>{calendar}</small></tt>",
+    "calendar": {
+      "mode": "month",
+      "format": {
+        "months":   "<span color='#00e5ff'><b>{}</b></span>",
+        "weekdays": "<span color='#ff2a6d'><b>{}</b></span>",
+        "today":    "<span color='#00ff9f'><b><u>{}</u></b></span>"
+      }
+    }
+  },
+
+  "custom/vpn": {
+    "exec": "~/.config/waybar/scripts/vpn.sh",
+    "return-type": "json",
+    "interval": 5,
+    "signal": 11,
+    "on-click": "~/.config/waybar/scripts/vpn.sh copy",
+    "on-click-right": "~/.config/waybar/scripts/vpn.sh copytor",
+    "on-click-middle": "~/.config/waybar/scripts/vpn.sh refresh; pkill -RTMIN+11 -x waybar"
+  },
+
+  "network": {
+    "format-wifi": "󰖩 {essid}",
+    "format-ethernet": "󰈀 {ipaddr}",
+    "format-disconnected": "󰖪 offline",
+    "tooltip-format": "{ifname}  {ipaddr}/{cidr}\n {bandwidthUpBytes}   {bandwidthDownBytes}",
+    "on-click": "nm-connection-editor"
+  },
+
+  "cpu":    { "format": "󰻠 {usage}%", "interval": 2 },
+  "memory": { "format": "󰍛 {percentage}%", "interval": 5, "tooltip-format": "{used:0.1f}G / {total:0.1f}G" },
+
+  "temperature": {
+    "critical-threshold": 85,
+    "format": "󰔏 {temperatureC}°",
+    "format-critical": "󰸁 {temperatureC}°"
+  },
+
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": "󰝟 mute",
+    "format-icons": { "default": ["󰕿", "󰖀", "󰕾"] },
+    "on-click": "pkill -x pavucontrol || pavucontrol",
+    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+  },
+
+  "backlight": { "format": "󰃠 {percent}%" },
+
+  "battery": {
+    "states": { "warning": 30, "critical": 15 },
+    "format": "{icon} {capacity}%",
+    "format-charging": "󰂄 {capacity}%",
+    "format-icons": ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"]
+  },
+
+  "tray": { "spacing": 8 },
+
+  "custom/power": {
+    "format": "⏻",
+    "tooltip": false,
+    "on-click": "~/.config/hypr/scripts/powermenu.sh"
+  }
+}

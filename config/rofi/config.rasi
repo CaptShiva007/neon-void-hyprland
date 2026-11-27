@@ -1,0 +1,14 @@
+configuration {
+    modi:               "drun,run,window,filebrowser";
+    show-icons:         true;
+    icon-theme:         "Papirus-Dark";
+    font:               "JetBrainsMono Nerd Font Bold 12";
+    terminal:           "kitty";
+    drun-display-format: "{name}";
+    display-drun:       "APPS//";
+    display-run:        "EXEC//";
+    display-window:     "WIN//";
+    display-filebrowser: "FS//";
+}
+
+@theme "~/.config/rofi/cyberpunk.rasi"

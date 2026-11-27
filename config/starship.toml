@@ -1,0 +1,54 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+add_newline = true
+
+format = """
+[┌──](bold #00ff9f)$username[@](bold #ff2a6d)$hostname ${custom.vpn}$directory$git_branch$git_status$python$cmd_duration
+[└─](bold #00ff9f)$character"""
+
+[username]
+show_always = true
+style_user = "bold #00e5ff"
+style_root = "bold #ff003c"
+format = "[\\[$user]($style)"
+
+[hostname]
+ssh_only = false
+style = "bold #00e5ff"
+format = "[$hostname\\]]($style)"
+
+[custom.vpn]
+command = "ip -4 -o addr show tun0 2>/dev/null | awk '{print $4}' | cut -d/ -f1"
+when = "ip link show tun0 >/dev/null 2>&1"
+style = "bold #fcee0c"
+format = "[\\[󰖂 $output\\]]($style) "
+shell = ["bash", "--noprofile", "--norc"]
+
+[directory]
+style = "bold #c9d1d9"
+format = "[─\\[](bold #00ff9f)[$path]($style)[$read_only]($read_only_style)[\\]](bold #00ff9f) "
+truncation_length = 4
+read_only = " 󰌾"
+
+[git_branch]
+symbol = " "
+style = "bold #bd00ff"
+format = "[$symbol$branch]($style) "
+
+[git_status]
+style = "bold #ff2a6d"
+
+[python]
+symbol = " "
+style = "#fcee0c"
+format = "[$symbol$virtualenv]($style) "
+detect_extensions = []
+
+[cmd_duration]
+min_time = 2000
+style = "#4d5566"
+format = "[took $duration]($style)"
+
+[character]
+success_symbol = "[\\$](bold #00ff9f)"
+error_symbol = "[✗](bold #ff003c)"
+vimcmd_symbol = "[](bold #00e5ff)"

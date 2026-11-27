@@ -1,0 +1,10 @@
+[Plymouth Theme]
+Name=NEON//VOID
+Description=Holographic reactor boot splash with a themed disk-unlock prompt
+ModuleName=script
+Font=JetBrainsMono Nerd Font
+MonospaceFont=JetBrainsMono Nerd Font
+
+[script]
+ImageDir=/usr/share/plymouth/themes/neon-void
+ScriptFile=/usr/share/plymouth/themes/neon-void/neon-void.script

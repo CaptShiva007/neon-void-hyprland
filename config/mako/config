@@ -1,0 +1,25 @@
+font=JetBrainsMono Nerd Font 10
+background-color=#05070ae6
+text-color=#c9d1d9
+border-color=#00ff9f
+border-size=2
+border-radius=4
+width=360
+height=140
+margin=12
+padding=12
+icons=1
+icon-path=/usr/share/icons/Papirus-Dark
+max-icon-size=48
+default-timeout=6000
+anchor=top-right
+layer=overlay
+format=<b><span color="#00e5ff">%s</span></b>\n%b
+
+[urgency=low]
+border-color=#4d5566
+
+[urgency=critical]
+border-color=#ff003c
+text-color=#ff2a6d
+default-timeout=0

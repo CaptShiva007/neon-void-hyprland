@@ -1,0 +1,45 @@
+/* NEON//VOID — swayosd (volume / brightness / mic popups) */
+window#osd {
+    border-radius: 10px;
+    border: 2px solid #00ff9f;
+    background: rgba(5, 7, 10, 0.78);
+    box-shadow: 0 0 14px rgba(0, 255, 159, 0.45);
+}
+
+window#osd #container {
+    margin: 14px 18px;
+}
+
+window#osd image,
+window#osd label {
+    color: #00e5ff;
+    font-family: "JetBrainsMono Nerd Font";
+    font-weight: bold;
+}
+
+window#osd progressbar,
+window#osd segmentedprogress {
+    min-height: 8px;
+    min-width: 220px;
+}
+
+window#osd trough,
+window#osd segment {
+    min-height: 8px;
+    border-radius: 4px;
+    background: #1f2733;
+}
+
+window#osd progress,
+window#osd segment.active {
+    min-height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #00ff9f, #00e5ff, #ff2a6d);
+}
+
+/* muted / disabled → magenta warning */
+window#osd image:disabled,
+window#osd progress:disabled {
+    color: #ff2a6d;
+    background: #ff2a6d;
+}

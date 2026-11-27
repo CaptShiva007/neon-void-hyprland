@@ -1,0 +1,62 @@
+# ── NEON//VOID zsh ──
+export PATH="$HOME/.local/bin:$HOME/bin:/usr/bin/core_perl:$PATH"
+export EDITOR="nvim" VISUAL="nvim"
+export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+export BAT_THEME="ansi"
+
+HISTFILE=~/.zsh_history HISTSIZE=50000 SAVEHIST=50000
+setopt HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE SHARE_HISTORY AUTO_CD INTERACTIVE_COMMENTS
+bindkey -e
+
+autoload -Uz compinit && compinit -d ~/.cache/zcompdump
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+
+# plugins (pacman packages)
+source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh 2>/dev/null
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=#4d5566"
+
+command -v fzf     >/dev/null && source <(fzf --zsh)
+command -v zoxide  >/dev/null && eval "$(zoxide init zsh --cmd cd)"
+if command -v oh-my-posh >/dev/null && [[ -f ~/.config/oh-my-posh/theme.omp.json ]]; then
+  eval "$(oh-my-posh init zsh --config ~/.config/oh-my-posh/theme.omp.json)"
+elif command -v starship >/dev/null; then
+  eval "$(starship init zsh)"
+fi
+
+export FZF_DEFAULT_OPTS="--color=bg+:#0d1117,fg:#c9d1d9,fg+:#00ff9f,hl:#ff2a6d,hl+:#ff2a6d,info:#00e5ff,prompt:#00ff9f,pointer:#ff2a6d,marker:#00ff9f,border:#00ff9f --border=rounded --prompt='» '"
+
+# ── aliases (BlackArch defaults kept) ──
+alias ls='eza --icons --group-directories-first'
+alias ll='eza -lah --icons --git --group-directories-first'
+alias lt='eza --tree --level=2 --icons'
+alias cat='bat --paging=never'
+alias vi='nvim' vim='nvim'
+alias grep='grep --color=auto'
+alias shred='shred -zf'
+alias wget="wget -U 'noleak'"
+alias curl="curl --user-agent 'noleak'"
+alias ip='ip -c'
+alias myip='curl -s ifconfig.me; echo'
+alias tun0='ip -4 -o addr show tun0 | awk "{print \$4}" | cut -d/ -f1'
+alias ports='ss -tulpn'
+alias serve='python -m http.server'
+alias update='sudo pacman -Syu && yay -Sua'
+
+# ft: faketime synced to AD DC
+[ -r "$HOME/.config/shell/ft.sh" ] && . "$HOME/.config/shell/ft.sh"
+
+# ── syntax highlighting must be sourced last ──
+source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh 2>/dev/null
+typeset -A ZSH_HIGHLIGHT_STYLES 2>/dev/null
+ZSH_HIGHLIGHT_STYLES[command]='fg=#00ff9f,bold'
+ZSH_HIGHLIGHT_STYLES[builtin]='fg=#00e5ff,bold'
+ZSH_HIGHLIGHT_STYLES[alias]='fg=#00ff9f,bold'
+ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=#ff003c'
+ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=#fcee0c'
+ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=#fcee0c'
+ZSH_HIGHLIGHT_STYLES[path]='fg=#c9d1d9,underline'
+
+# greet once per kitty window
+[[ $TERM == xterm-kitty && -z $NVIM && $SHLVL -le 2 ]] && command -v fastfetch >/dev/null && fastfetch

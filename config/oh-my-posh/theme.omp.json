@@ -1,0 +1,273 @@
+{
+  "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
+  "version": 4,
+  "final_space": true,
+  "upgrade": {
+    "source": "cdn",
+    "interval": "168h",
+    "auto": false,
+    "notice": false
+  },
+  "palette": {
+    "frame": "#00e5ff",
+    "info": "#00e5ff",
+    "accent": "#c77dff",
+    "path": "#00ff9f",
+    "pink": "#ff2a6d",
+    "warn": "#f9f002",
+    "icon": "#ffffff"
+  },
+  "secondary_prompt": {
+    "template": "<p:frame>└─</>> ",
+    "background": "transparent"
+  },
+  "blocks": [
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "leading_diamond": "<p:frame>┏</>",
+      "segments": [
+        {
+          "type": "time",
+          "style": "diamond",
+          "foreground": "p:info",
+          "options": {
+            "time_format": "01/02/2006 @ 3:04:05 PM MST"
+          },
+          "template": "[<p:icon></> {{ .CurrentDate | date .Format }}]"
+        },
+        {
+          "type": "session",
+          "style": "plain",
+          "foreground": "p:info",
+          "template": "[<p:icon></> {{ .UserName }} :: <p:icon></> {{ .HostName }}]"
+        },
+        {
+          "type": "sysinfo",
+          "style": "diamond",
+          "foreground": "p:accent",
+          "template": "[<p:icon></> RAM: {{ printf \"%.1f\" (divf (sub .PhysicalTotalMemory .PhysicalAvailableMemory) 1073741824.0) }}/{{ printf \"%.1f\" (divf .PhysicalTotalMemory 1073741824.0) }}GB]"
+        },
+        {
+          "type": "battery",
+          "style": "plain",
+          "foreground": "p:pink",
+          "options": {
+            "charged_icon": "<p:icon></> ",
+            "charging_icon": " ",
+            "discharging_icon": "<p:warn></> "
+          },
+          "template": "[{{ if not .Error }}{{ .Icon }}{{ .Percentage }}{{ end }}{{ .Error }}]"
+        },
+        {
+          "type": "executiontime",
+          "style": "diamond",
+          "foreground": "p:accent",
+          "options": {
+            "style": "dallas",
+            "threshold": 0
+          },
+          "template": "[<p:icon></> {{ .FormattedMs }}s]"
+        }
+      ]
+    },
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "newline": true,
+      "leading_diamond": "<p:frame>┣</>",
+      "segments": [
+        {
+          "type": "az",
+          "style": "diamond",
+          "foreground": "p:info",
+          "template": "[<p:icon></> Subscription: <p:warn>{{ .Name }}</>]"
+        },
+        {
+          "type": "azd",
+          "style": "diamond",
+          "foreground": "p:info",
+          "template": "[<p:icon></> azd env: <p:warn>{{ .DefaultEnvironment }}</> :: <p:warn>{{ .Version }}</>]"
+        },
+        {
+          "type": "aws",
+          "style": "diamond",
+          "foreground": "p:info",
+          "template": "[<p:icon></> <p:warn>{{ .Profile }}</>{{ if .Region }}@<p:warn>{{ .Region }}</>{{ end }}]"
+        },
+        {
+          "type": "gcp",
+          "style": "diamond",
+          "foreground": "p:info",
+          "template": "[{{ if .Error }}{{ .Error }}{{ else }}<p:icon></> <p:warn>{{ .Project }}</> :: <p:warn>{{ .Account }}</>{{ end }}]"
+        },
+        {
+          "type": "kubectl",
+          "style": "diamond",
+          "foreground": "p:pink",
+          "template": "[<p:icon>󱃾</> <p:warn>{{ .Context }}</>{{ if .Namespace }} :: <p:warn>{{ .Namespace }}</>{{ end }}]"
+        }
+      ]
+    },
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "newline": true,
+      "leading_diamond": "<p:frame>┣</>",
+      "segments": [
+        {
+          "type": "path",
+          "style": "diamond",
+          "foreground": "p:frame",
+          "options": {
+            "style": "full"
+          },
+          "template": "[<p:icon></> <p:path>{{ .Path }}</>]"
+        },
+        {
+          "type": "project",
+          "style": "diamond",
+          "foreground": "p:pink",
+          "template": "{{ if or .Name .Error }}[{{ if .Error }}{{ .Error }}{{ else }}<p:icon></> {{ .Name }}{{ if .Target }} {{ .Target }}{{ end }}{{ end }}]{{ end }}"
+        },
+        {
+          "type": "python",
+          "style": "plain",
+          "foreground": "#ffd43b",
+          "options": {
+            "display_mode": "context",
+            "fetch_virtual_env": true
+          },
+          "template": "[<p:icon></> {{ .Full }}{{ if .Venv }} ({{ .Venv }}){{ end }}]"
+        },
+        {
+          "type": "node",
+          "style": "plain",
+          "foreground": "#68c063",
+          "template": "[<p:icon></> {{ .Full }}]"
+        },
+        {
+          "type": "go",
+          "style": "plain",
+          "foreground": "#00add8",
+          "template": "[<p:icon></> {{ .Full }}]"
+        },
+        {
+          "type": "rust",
+          "style": "plain",
+          "foreground": "#dea584",
+          "template": "[<p:icon></> {{ .Full }}]"
+        },
+        {
+          "type": "java",
+          "style": "plain",
+          "foreground": "#ff5a5b",
+          "template": "[<p:icon></> {{ .Full }}]"
+        },
+        {
+          "type": "ruby",
+          "style": "plain",
+          "foreground": "#ff5a52",
+          "template": "[<p:icon></> {{ .Full }}]"
+        },
+        {
+          "type": "php",
+          "style": "plain",
+          "foreground": "#a9b3e0",
+          "template": "[<p:icon></> {{ .Full }}]"
+        },
+        {
+          "type": "lua",
+          "style": "plain",
+          "foreground": "#7f8cff",
+          "template": "[<p:icon></> {{ .Full }}]"
+        },
+        {
+          "type": "perl",
+          "style": "plain",
+          "foreground": "#8fa0e0",
+          "template": "[<p:icon></> {{ .Full }}]"
+        },
+        {
+          "type": "dotnet",
+          "style": "plain",
+          "foreground": "#a98bff",
+          "template": "[<p:icon></> {{ .Full }}]"
+        },
+        {
+          "type": "dart",
+          "style": "plain",
+          "foreground": "#00d4c8",
+          "template": "[<p:icon></> {{ .Full }}]"
+        },
+        {
+          "type": "kotlin",
+          "style": "plain",
+          "foreground": "#b48cff",
+          "template": "[<p:icon></> {{ .Full }}]"
+        },
+        {
+          "type": "haskell",
+          "style": "plain",
+          "foreground": "#a58fd6",
+          "template": "[<p:icon></> {{ .Full }}]"
+        },
+        {
+          "type": "swift",
+          "style": "plain",
+          "foreground": "#ffac45",
+          "template": "[<p:icon></> {{ .Full }}]"
+        },
+        {
+          "type": "terraform",
+          "style": "plain",
+          "foreground": "#a77bff",
+          "template": "[<p:icon></> {{ .Full }}]"
+        },
+        {
+          "type": "git",
+          "style": "plain",
+          "foreground": "p:pink",
+          "options": {
+            "fetch_status": true,
+            "fetch_upstream_icon": true
+          },
+          "template": "[<p:icon>{{ .UpstreamIcon }} </>{{ .HEAD }}{{ if .BranchStatus }} {{ .BranchStatus }}{{ end }}{{ if .Working.Changed }} <p:icon></> {{ .Working.String }}{{ end }}{{ if and (.Working.Changed) (.Staging.Changed) }} |{{ end }}{{ if .Staging.Changed }} <p:icon></> {{ .Staging.String }}{{ end }}{{ if gt .StashCount 0 }} <p:icon></> {{ .StashCount }}{{ end }}]"
+        }
+      ]
+    },
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "newline": true,
+      "leading_diamond": "<p:frame>└─</>",
+      "segments": [
+        {
+          "type": "root",
+          "style": "diamond",
+          "template": "<p:warn>[#]</>"
+        },
+        {
+          "type": "status",
+          "style": "diamond",
+          "foreground": "p:pink",
+          "template": "[<p:icon></> Error, check your command]"
+        },
+        {
+          "type": "text",
+          "style": "diamond",
+          "foreground": "p:path",
+          "template": ">"
+        }
+      ]
+    }
+  ],
+  "valid_line": {
+    "template": "> ",
+    "background": "transparent"
+  },
+  "error_line": {
+    "template": "<p:pink></> ",
+    "background": "transparent"
+  }
+}

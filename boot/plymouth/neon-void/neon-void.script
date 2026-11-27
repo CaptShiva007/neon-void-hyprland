@@ -1,0 +1,393 @@
+# NEON//VOID — plymouth script theme.
+#   boot:      reactor rings assemble + spin, glitching title, orbiting hex data, live SYS//LOG of
+#              real boot events (systemd units, disk unlock, root mount), LOADING nnn% readout
+#   password:  themed LUKS prompt; a wrong passphrase shakes the box red + ACCESS DENIED, rings stutter
+#   shutdown / reboot: rings spin down and collapse into the core, then everything fades out
+# Plymouth calls refresh ~50×/s; heavy work (rotations) runs every other frame.
+
+Window.SetBackgroundTopColor(0.008, 0.024, 0.047);
+Window.SetBackgroundBottomColor(0.0, 0.008, 0.02);
+
+W = Window.GetWidth();
+H = Window.GetHeight();
+s = H / 1080;
+if (s <= 0) s = 1;
+cx = W / 2;
+cy = H / 2 - 40 * s;
+mode = Plymouth.GetMode();
+leaving = (mode == "shutdown" || mode == "reboot");
+FONT = "monospace " + Math.Int(10 * s + 0.5);
+
+fun load(name) {
+    img = Image(name);
+    return img.Scale(img.GetWidth() * s, img.GetHeight() * s);
+}
+
+# ---------------------------------------------------------------- reactor
+core_img  = load("core.png");
+outer_img = load("ring_outer.png");
+mid_img   = load("ring_mid.png");
+inner_img = load("ring_inner.png");
+
+core  = Sprite(core_img);   core.SetPosition(cx - core_img.GetWidth() / 2,  cy - core_img.GetHeight() / 2, 1);
+outer = Sprite(outer_img);  outer.SetZ(2);
+mid   = Sprite(mid_img);    mid.SetZ(3);
+inner = Sprite(inner_img);  inner.SetZ(4);
+
+title_img = load("title.png");
+for (i = 0; i < 3; i++) glitch_img[i] = load("title_g" + i + ".png");
+title = Sprite(title_img);
+title_x = cx - title_img.GetWidth() / 2;
+title_y = cy - title_img.GetHeight() / 2 - 8 * s;
+title.SetPosition(title_x, title_y, 5);
+
+if (mode == "reboot") sub_img = load("reboot.png");
+else if (mode == "shutdown") sub_img = load("shutdown.png");
+else sub_img = load("subtitle.png");
+sub = Sprite(sub_img);
+sub.SetPosition(cx - sub_img.GetWidth() / 2, cy + 300 * s, 5);
+
+# hex fragments orbiting just outside the rings
+NHEX = 10;
+for (i = 0; i < NHEX; i++) {
+    hex_img[i] = load("hex" + i + ".png");
+    hex[i] = Sprite(hex_img[i]);
+    hex[i].SetZ(2);
+    hex_phase[i] = Math.Random() * 6.283;
+}
+hex_r = 300 * s;
+
+# ---------------------------------------------------------------- progress bar + percentage
+bar_w = 360 * s;
+bar_x = cx - bar_w / 2;
+bar_y = cy + 400 * s;
+bar_bg = Sprite(Image("bar_bg.png").Scale(bar_w, 2 * s));
+bar_bg.SetPosition(bar_x, bar_y, 5);
+bar_fg_img = Image("bar_fg.png");
+bar_fg = Sprite();
+bar_fg.SetPosition(bar_x, bar_y, 6);
+pct = Sprite();
+pct.SetPosition(bar_x, bar_y + 10 * s, 6);
+last_pct = -1;
+
+fun pad3(n) {
+    if (n < 10) return "00" + n;
+    if (n < 100) return "0" + n;
+    return "" + n;
+}
+
+fun progress_callback(duration, progress) {
+    w = Math.Int(bar_w * progress);
+    if (w < 1) w = 1;
+    bar_fg.SetImage(bar_fg_img.Scale(w, 2 * s));
+    p = Math.Int(progress * 100);
+    if (p > 100) p = 100;
+    if (p != last_pct) {
+        global.last_pct = p;
+        label = "LOADING " + pad3(p) + "%";
+        if (leaving) label = "SHUTDOWN " + pad3(p) + "%";
+        img = Image.Text(label, 0.0, 0.898, 1.0, 0.75, FONT);
+        pct.SetImage(img);
+        pct.SetX(bar_x + bar_w - img.GetWidth());
+    }
+}
+Plymouth.SetBootProgressFunction(progress_callback);
+
+# ---------------------------------------------------------------- SYS//LOG (bottom-left)
+NLOG = 9;
+log_x = 44 * s;
+log_line_h = 19 * s;
+log_y0 = H - 44 * s - NLOG * log_line_h;
+log_head = Sprite(load("log_head.png"));
+log_head.SetPosition(log_x - 10 * s, log_y0 - 30 * s, 7);
+for (i = 0; i < NLOG; i++) {
+    log_spr[i] = Sprite();
+    log_spr[i].SetPosition(log_x, log_y0 + i * log_line_h, 7);
+    log_txt[i] = "";
+}
+nlog = 0;            # lines in use
+typing = "";         # newest line, revealed a few chars per frame
+typed = 0;
+log_queue_n = 0;     # lines waiting to be typed (events can arrive faster than we type)
+
+fun log_render_line(i, text, kind, alpha) {
+    if (kind == "err") img = Image.Text(text, 1.0, 0.0, 0.235, alpha, FONT);
+    else if (kind == "key") img = Image.Text(text, 1.0, 0.165, 0.427, alpha, FONT);
+    else img = Image.Text(text, 0.0, 0.898, 1.0, alpha, FONT);
+    log_spr[i].SetImage(img);
+}
+
+fun log_redraw_old() {
+    # older lines fade upward
+    for (i = 0; i < nlog - 1; i++) {
+        a = 0.18 + 0.5 * (i + 1) / nlog;
+        log_render_line(i, log_txt[i], log_kind[i], a);
+    }
+}
+
+fun log_start(text, kind) {
+    if (nlog == NLOG) {
+        for (i = 0; i < NLOG - 1; i++) {
+            global.log_txt[i] = log_txt[i + 1];
+            global.log_kind[i] = log_kind[i + 1];
+        }
+        global.nlog = NLOG - 1;
+    }
+    global.log_txt[nlog] = text;
+    global.log_kind[nlog] = kind;
+    global.nlog = nlog + 1;
+    global.typing = text;
+    global.typed = 0;
+    log_redraw_old();
+}
+
+fun log(text, kind) {
+    if (typed < typing.Length()) {      # still typing the previous line → queue
+        global.log_queue[log_queue_n] = text;
+        global.log_queue_kind[log_queue_n] = kind;
+        global.log_queue_n = log_queue_n + 1;
+        if (log_queue_n > 6) {          # flood: drop the oldest queued line
+            for (i = 0; i < log_queue_n - 1; i++) {
+                global.log_queue[i] = log_queue[i + 1];
+                global.log_queue_kind[i] = log_queue_kind[i + 1];
+            }
+            global.log_queue_n = log_queue_n - 1;
+        }
+        return 0;
+    }
+    log_start(text, kind);
+}
+
+fun log_tick() {
+    if (nlog == 0) return 0;
+    n = typing.Length();
+    if (typed < n) {
+        global.typed = Math.Min(n, typed + 3);
+        cursor = "_";
+        if (typed >= n) cursor = "";
+        log_render_line(nlog - 1, typing.SubString(0, typed) + cursor, log_kind[nlog - 1], 1.0);
+    } else if (log_queue_n > 0) {
+        text = log_queue[0];
+        kind = log_queue_kind[0];
+        for (i = 0; i < log_queue_n - 1; i++) {
+            global.log_queue[i] = log_queue[i + 1];
+            global.log_queue_kind[i] = log_queue_kind[i + 1];
+        }
+        global.log_queue_n = log_queue_n - 1;
+        log_start(text, kind);
+    }
+}
+
+fun status_callback(status) {
+    # systemd sends the name of each unit it starts
+    log(">> " + status, "ok");
+}
+Plymouth.SetUpdateStatusFunction(status_callback);
+
+fun root_mounted_callback() {
+    log("[FS]   root filesystem mounted", "key");
+}
+Plymouth.SetRootMountedFunction(root_mounted_callback);
+
+if (leaving) log("[PWR]  " + mode + " requested // halting services", "key");
+else log("[SYS]  NEON//VOID kernel online", "key");
+
+# ---------------------------------------------------------------- animation
+t = 0;
+spd = 1;             # ring speed multiplier (spin-down / stutter)
+ang_o = 0; ang_m = 0; ang_i = 0;
+glitch_left = 0;
+next_glitch = 90 + Math.Int(Math.Random() * 120);
+stutter = 0;
+deny_t = 0;
+collapse = 1;        # ring scale, shrinks on shutdown
+
+fun place(sprite, img, angle, scale) {
+    r = img.Rotate(angle);
+    if (scale < 0.999) r = r.Scale(r.GetWidth() * scale, r.GetHeight() * scale);
+    sprite.SetImage(r);
+    sprite.SetX(cx - r.GetWidth() / 2);
+    sprite.SetY(cy - r.GetHeight() / 2);
+}
+
+fun refresh_callback() {
+    global.t = t + 1;
+
+    # --- intro fade (boot) / spin-down + collapse (shutdown, reboot)
+    fade = 1;
+    if (!leaving) {
+        fade = Math.Min(1, t / 40);
+    } else if (t > 40) {
+        # spin down over ~6 s into a steady "standby" state that holds until the power is cut
+        # (shutdowns take anywhere from 2 to 20 s, so the end state must look finished, not empty)
+        k = Math.Min(1, (t - 40) / 300);
+        global.spd = 1 - 0.85 * k;
+        global.collapse = 1 - 0.55 * k * k;
+        fade = 1 - 0.45 * k;
+    }
+    ui = fade;                                  # text never fades out while leaving
+    if (leaving) ui = 1;
+
+    # --- wrong-passphrase stutter: rings jerk backwards for a moment
+    if (stutter > 0) {
+        global.stutter = stutter - 1;
+        jitter = (Math.Random() - 0.5) * 0.25;
+        global.ang_o = ang_o - 0.02 + jitter;
+        global.ang_m = ang_m + 0.03 - jitter;
+        global.ang_i = ang_i - 0.08 + jitter;
+    } else {
+        global.ang_o = ang_o + 0.004 * spd;
+        global.ang_m = ang_m - 0.007 * spd;
+        global.ang_i = ang_i + 0.03 * spd;
+    }
+    if (t % 2 == 0 || stutter > 0) {
+        place(outer, outer_img, ang_o, collapse);
+        place(mid,   mid_img,   ang_m, collapse);
+        place(inner, inner_img, ang_i, collapse);
+    }
+    outer.SetOpacity(fade);
+    mid.SetOpacity(fade);
+    inner.SetOpacity(fade);
+
+    pulse = 0.75 + 0.25 * Math.Sin(t * 0.06);
+    core.SetOpacity(pulse * fade);
+    sub.SetOpacity(ui * sub_vis);
+
+    # --- glitching title
+    if (glitch_left > 0) {
+        global.glitch_left = glitch_left - 1;
+        if (glitch_left == 0) {
+            title.SetImage(title_img);
+            title.SetX(title_x);
+        } else if (glitch_left % 2 == 0) {
+            title.SetImage(glitch_img[Math.Int(Math.Random() * 2.999)]);
+            title.SetX(title_x + (Math.Random() - 0.5) * 14 * s);
+        }
+    } else if (t >= next_glitch) {
+        global.glitch_left = 4 + Math.Int(Math.Random() * 6);
+        global.next_glitch = t + 120 + Math.Int(Math.Random() * 220);
+    }
+    title.SetOpacity((0.85 + 0.15 * Math.Sin(t * 0.06)) * ui);
+
+    # --- orbiting hex data
+    for (i = 0; i < NHEX; i++) {
+        a = hex_phase[i] + t * 0.0035 * (1 + (i % 3) * 0.35) * spd;
+        r = hex_r * collapse + (i % 4) * 14 * s;
+        hex[i].SetX(cx + r * Math.Cos(a) - hex_img[i].GetWidth() / 2);
+        hex[i].SetY(cy + r * Math.Sin(a) - hex_img[i].GetHeight() / 2);
+        flick = 0.5 + 0.5 * Math.Sin(t * 0.05 + hex_phase[i] * 3);
+        if (Math.Random() < 0.01) flick = 0;
+        hex[i].SetOpacity(flick * fade);
+    }
+
+    # --- denied: shake the box, then settle back to cyan
+    if (deny_t > 0) {
+        global.deny_t = deny_t - 1;
+        shake = 0;
+        if (deny_t > 50) shake = Math.Sin(deny_t * 1.7) * 14 * s * (deny_t - 50) / 30;
+        box.SetX(box_x + shake);
+        for (i = 0; i < nbullets; i++) bullets[i].SetX(bullet_x(i) + shake);
+        denied.SetOpacity(Math.Min(1, deny_t / 20) * (0.75 + 0.25 * Math.Sin(t * 0.5)));
+        if (deny_t == 0) {
+            box.SetImage(box_img);
+            denied.SetOpacity(0);
+        }
+    }
+
+    log_tick();
+    log_head.SetOpacity(0.8 * ui);
+    pct.SetOpacity(ui);
+    bar_bg.SetOpacity(ui);
+    bar_fg.SetOpacity(ui);
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# ---------------------------------------------------------------- disk unlock prompt
+prompt_img = load("prompt.png");
+box_img    = load("box.png");
+box_err    = load("box_err.png");
+bullet_img = load("bullet.png");
+denied_img = load("denied.png");
+prompt = Sprite(prompt_img);  prompt.SetOpacity(0);
+box    = Sprite(box_img);     box.SetOpacity(0);
+denied = Sprite(denied_img);  denied.SetOpacity(0);
+box_x = cx - box_img.GetWidth() / 2;
+box_y = cy + 322 * s;
+prompt.SetPosition(cx - prompt_img.GetWidth() / 2, cy + 292 * s, 10);
+box.SetPosition(box_x, box_y, 10);
+denied.SetPosition(cx - denied_img.GetWidth() / 2, box_y + box_img.GetHeight() + 14 * s, 10);
+bullets = [];
+nbullets = 0;
+sub_vis = 1;
+asking = 0;          # prompt on screen
+last_count = 0;
+submitted = 0;       # a passphrase was entered and is being checked
+
+fun bullet_x(i) {
+    return box_x + 16 * s + i * 16 * s;
+}
+
+fun password_callback(prompt_text, count) {
+    if (!asking) {
+        if (submitted && count == 0) {
+            # the prompt came back after a submit → that passphrase was wrong
+            global.deny_t = 80;
+            global.stutter = 22;
+            box.SetImage(box_err);
+            log("!! ACCESS DENIED // key rejected", "err");
+        } else if (!submitted) {
+            log("[LUKS] encrypted volume locked // awaiting key", "key");
+        }
+    } else if (count == 0 && last_count > 1) {
+        # some prompts are re-shown without a display-normal in between
+        global.deny_t = 80;
+        global.stutter = 22;
+        box.SetImage(box_err);
+        log("!! ACCESS DENIED // key rejected", "err");
+    }
+    global.asking = 1;
+    global.submitted = 0;
+    global.last_count = count;
+    prompt.SetOpacity(1);
+    box.SetOpacity(1);
+    global.sub_vis = 0;
+    max = Math.Int((box_img.GetWidth() - 30 * s) / (16 * s));
+    if (count > max) count = max;
+    for (i = 0; i < nbullets; i++) bullets[i].SetOpacity(0);
+    for (i = 0; i < count; i++) {
+        if (!bullets[i]) global.bullets[i] = Sprite(bullet_img);
+        bullets[i].SetPosition(bullet_x(i), box_y + (box_img.GetHeight() - bullet_img.GetHeight()) / 2, 11);
+        bullets[i].SetOpacity(1);
+    }
+    if (count > nbullets) global.nbullets = count;
+}
+Plymouth.SetDisplayPasswordFunction(password_callback);
+
+fun normal_callback() {
+    if (asking && last_count > 0) {
+        global.submitted = 1;
+        log("[LUKS] verifying key ...", "key");
+    }
+    global.asking = 0;
+    prompt.SetOpacity(0);
+    box.SetOpacity(0);
+    for (i = 0; i < nbullets; i++) bullets[i].SetOpacity(0);
+    global.sub_vis = 1;
+}
+Plymouth.SetDisplayNormalFunction(normal_callback);
+
+# status messages (e.g. "No key available") under the bar
+msg = Sprite();
+msg.SetPosition(cx, cy + 436 * s, 10);
+fun message_callback(text) {
+    img = Image.Text(text, 1.0, 0.165, 0.427, 1.0, FONT);
+    msg.SetImage(img);
+    msg.SetX(cx - img.GetWidth() / 2);
+    log("!! " + text, "err");
+}
+Plymouth.SetMessageFunction(message_callback);
+
+fun quit_callback() {
+    log("[SYS]  handing over to userspace", "key");
+}
+Plymouth.SetQuitFunction(quit_callback);
